@@ -1,0 +1,270 @@
+<Window x:Class="ChromeProfileDock.Views.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:layout="clr-namespace:ChromeProfileDock.Core.Layout;assembly=ChromeProfileDock.Core"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        MouseEnter="OnWindowMouseEnter"
+        MouseLeave="OnWindowMouseLeave">
+
+    <Grid>
+        <!-- Collapsed Auto-Hide Edge Trigger Strip -->
+        <Border x:Name="CollapsedHandleBorder"
+                Visibility="Collapsed"
+                Background="#CC1E2430"
+                BorderBrush="#5538BDF8"
+                BorderThickness="1"
+                CornerRadius="4"
+                Cursor="Hand"
+                MouseLeftButtonDown="OnCollapsedHandleClicked"
+                AutomationProperties.Name="Thanh kích hoạt Chrome Profile Dock"
+                ToolTip="Chrome Profile Dock — Rê chuột hoặc nhấp để mở danh sách Profile">
+            <Border x:Name="CollapsedAccentLine"
+                    Background="{StaticResource AccentFocusBrush}"
+                    CornerRadius="2"
+                    Margin="2" />
+        </Border>
+
+        <!-- Expanded Floating Dock Panel -->
+        <Border x:Name="ExpandedDockBorder"
+                Background="{StaticResource SurfacePrimaryBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="3">
+            <DockPanel>
+                <Border x:Name="DragGrip" DockPanel.Dock="Top"
+                        Background="Transparent" Cursor="SizeAll"
+                        Height="{x:Static layout:DockLayoutCalculator.GripSize}"
+                        ToolTip="Kéo để di chuyển Dock • Đưa sát mép trên hoặc dưới để xếp ngang"
+                        AutomationProperties.Name="Kéo để di chuyển Dock">
+                    <Border x:Name="GripLine" Width="26" Height="3" CornerRadius="2"
+                            Background="{DynamicResource DockText}" Opacity="0.55" />
+                </Border>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Empty State -->
+                    <Border x:Name="EmptyStatePanel"
+                            Visibility="Collapsed"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
+                        <TextBlock Text="Trống" ToolTip="Không có profile hiển thị"
+                                   Foreground="{DynamicResource DockText}"
+                                   FontSize="10"
+                                   TextAlignment="Center" />
+                    </Border>
+
+                    <!-- Scrollable Profile Items List -->
+                    <ScrollViewer x:Name="ProfilesScrollViewer"
+                                  VerticalScrollBarVisibility="Hidden"
+                                  HorizontalScrollBarVisibility="Hidden"
+                                  PreviewMouseWheel="OnProfilesMouseWheel">
+                        <ItemsControl x:Name="ProfilesItemsControl">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel IsItemsHost="True" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Click="OnProfileItemClick"
+                                            PreviewMouseDown="OnProfileItemPreviewMouseDown"
+                                            MouseRightButtonUp="OnProfileItemRightClick"
+                                            AutomationProperties.Name="{Binding DisplayName}"
+                                            FocusVisualStyle="{StaticResource AccessibleFocusVisual}"
+                                            Cursor="Hand"
+                                            Margin="1"
+                                            Foreground="{DynamicResource DockText}"
+                                            Padding="0"
+                                            BorderThickness="0"
+                                            Background="Transparent">
+                                        <Button.ToolTip>
+                                            <ToolTip Background="#FF181C24"
+                                                     BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                                     Padding="10,7">
+                                                <StackPanel MaxWidth="320">
+                                                    <TextBlock Text="{Binding TooltipHeader}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12.5"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding TooltipStatus}"
+                                                               FontSize="11.5"
+                                                               Margin="0,3,0,0"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                            </ToolTip>
+                                        </Button.ToolTip>
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="ItemCard"
+                                                        Background="{Binding CardBackgroundBrush}"
+                                                        CornerRadius="8"
+                                                        Padding="3,2">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+
+                                                        <!-- Active / Running Pill Indicator -->
+                                                        <Border Grid.Column="0"
+                                                                Grid.Row="0"
+                                                                Width="3"
+                                                                Height="16"
+                                                                CornerRadius="2"
+                                                                Margin="0,0,3,0"
+                                                                VerticalAlignment="Center"
+                                                                Background="{Binding IndicatorBrush}" />
+
+                                                        <!-- Profile Icon + Multi-window Count Badge -->
+                                                        <Grid x:Name="ProfileIcon" Grid.Column="1"
+                                                              Grid.Row="0"
+                                                              Width="{Binding IconPixelSize}"
+                                                              Height="{Binding IconPixelSize}"
+                                                              HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center">
+                                                            <Image Source="{Binding Icon}"
+                                                                   Width="{Binding IconPixelSize}"
+                                                                   Height="{Binding IconPixelSize}"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                                            <Border Visibility="{Binding MultiWindowBadgeVisibility}"
+                                                                    Background="#FF0284C7"
+                                                                    BorderBrush="#FF171A20"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="8"
+                                                                    MinWidth="13"
+                                                                    Height="13"
+                                                                    Padding="1,0"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Bottom"
+                                                                    Margin="0,0,-2,-1">
+                                                                <TextBlock Text="{Binding WindowCountText}"
+                                                                           Foreground="White"
+                                                                           FontSize="8"
+                                                                           FontWeight="Bold"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center" />
+                                                            </Border>
+                                                        </Grid>
+
+                                                        <!-- Vertical Dock Inline Profile Label -->
+                                                        <TextBlock x:Name="SideLabel"
+                                                                   Grid.Column="2"
+                                                                   Grid.Row="0"
+                                                                   Text="{Binding DisplayName}"
+                                                                   Visibility="{Binding LabelVisibility}"
+                                                                   Foreground="{TemplateBinding Foreground}"
+                                                                   Effect="{DynamicResource DockLabelShadow}"
+                                                                   FontSize="12"
+                                                                   FontWeight="Medium"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="5,0,1,0"
+                                                                   MaxWidth="106"
+                                                                   TextTrimming="CharacterEllipsis" />
+
+                                                        <!-- Horizontal Dock Under-Icon Label -->
+                                                        <TextBlock x:Name="BottomLabel"
+                                                                   Grid.Column="0"
+                                                                   Grid.ColumnSpan="3"
+                                                                   Grid.Row="1"
+                                                                   Text="{Binding DisplayName}"
+                                                                   Visibility="Collapsed"
+                                                                   Foreground="{TemplateBinding Foreground}"
+                                                                   Effect="{DynamicResource DockLabelShadow}"
+                                                                   FontSize="10.5"
+                                                                   HorizontalAlignment="Center"
+                                                                   TextAlignment="Center"
+                                                                   Margin="0,2,0,0"
+                                                                   Height="16"
+                                                                   Width="{x:Static layout:DockLayoutCalculator.TopLabelWidth}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHorizontalDock}" Value="True">
+                                                        <Setter TargetName="SideLabel" Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding IsHorizontalDock}" Value="True" />
+                                                            <Condition Binding="{Binding ShowLabel}" Value="True" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter TargetName="BottomLabel" Property="Visibility" Value="Visible" />
+                                                        <Setter TargetName="ProfileIcon" Property="Grid.Column" Value="0" />
+                                                        <Setter TargetName="ProfileIcon" Property="Grid.ColumnSpan" Value="3" />
+                                                    </MultiDataTrigger>
+                                                    <DataTrigger Binding="{Binding HasForegroundWindow}" Value="True">
+                                                        <Setter TargetName="SideLabel" Property="Foreground" Value="White" />
+                                                        <Setter TargetName="BottomLabel" Property="Foreground" Value="White" />
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="SideLabel" Property="Foreground" Value="White" />
+                                                        <Setter TargetName="BottomLabel" Property="Foreground" Value="White" />
+                                                        <Setter TargetName="ItemCard" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Utility Controls Bar (Pin/AutoHide, Taskbar Toggle, Settings) -->
+                    <Border x:Name="UtilityBarBorder"
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="0,1,0,0"
+                            Margin="2,4,2,0"
+                            Padding="0,4,0,0">
+                        <StackPanel x:Name="UtilityStackPanel"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="PinToggleButton"
+                                    Style="{StaticResource DockUtilityButtonStyle}"
+                                    AutomationProperties.Name="Chuyển chế độ Ghim hoặc Tự ẩn thanh Dock"
+                                    Click="OnPinToggleClick"
+                                    Content="📌" />
+                            <Button x:Name="TaskbarToggleButton"
+                                    Style="{StaticResource DockUtilityButtonStyle}"
+                                    AutomationProperties.Name="Bật hoặc tạm dừng ẩn cửa sổ Chrome khỏi thanh Taskbar"
+                                    Click="OnTaskbarToggleClick"
+                                    Content="🧹" />
+                            <Button x:Name="SettingsButton"
+                                    Style="{StaticResource DockUtilityButtonStyle}"
+                                    AutomationProperties.Name="Mở cài đặt Chrome Profile Dock"
+                                    Click="OnSettingsButtonClick"
+                                    ToolTip="Cài đặt vị trí Dock, tự ẩn và chọn Profile"
+                                    Content="⚙" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

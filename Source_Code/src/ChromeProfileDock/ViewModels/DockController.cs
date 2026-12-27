@@ -280,20 +280,7 @@ public sealed class DockController : INotifyPropertyChanged, IDisposable
 
     private static string ResolveUnifiedSettingsFilePath()
     {
-        // Anchor settings.json at the workspace/solution root when running from bin/ or publish/ inside the repo,
-        // falling back to AppContext.BaseDirectory when copied elsewhere as a standalone portable folder.
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        for (var depth = 0; depth < 6 && dir is not null; depth++)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "ChromeProfileDock.sln")))
-            {
-                return Path.Combine(dir.FullName, "data", "settings.json");
-            }
-
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(AppContext.BaseDirectory, "data", "settings.json");
+        return JsonDockSettingsStore.ResolveUnifiedSettingsFilePath(AppContext.BaseDirectory);
     }
 
     private static bool HiddenSetsEqual(List<string>? left, List<string>? right)

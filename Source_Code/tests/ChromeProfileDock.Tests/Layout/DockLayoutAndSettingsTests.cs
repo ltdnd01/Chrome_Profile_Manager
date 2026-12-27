@@ -72,7 +72,7 @@ public class DockLayoutAndSettingsTests
     {
         var scratchDir = Path.Combine(
             AppContext.BaseDirectory,
-            "..", "..", "..", "..", "..",
+            "..", "..", "..", "..", "..", "..",
             ".important", "scratch-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratchDir);
         var filePath = Path.Combine(scratchDir, "settings.json");
@@ -124,7 +124,7 @@ public class DockLayoutAndSettingsTests
     {
         var scratchDir = Path.Combine(
             AppContext.BaseDirectory,
-            "..", "..", "..", "..", "..",
+            "..", "..", "..", "..", "..", "..",
             ".important", "scratch-tests", Guid.NewGuid().ToString("N"));
         var filePath = Path.Combine(scratchDir, "settings.json");
 
@@ -246,5 +246,47 @@ public class DockLayoutAndSettingsTests
         Assert.Equal(expected, s.BackgroundTransparency);
         Assert.Equal(DockSettings.MinSideWidth, s.SideWidthLimit);
         Assert.Equal(DockSettings.MaxTopWidth, s.TopWidthLimit);
+    }
+
+    [Fact]
+    public void ResolveUnifiedSettingsFilePath_AnchorsAtWorkspaceRootAcrossSourceCodeAndPublishLayouts()
+    {
+        var scratchRoot = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..", "..",
+            ".important", "scratch-tests", Guid.NewGuid().ToString("N")));
+
+        try
+        {
+            var repoRoot = Path.Combine(scratchRoot, "repo");
+            var sourceCodeDir = Path.Combine(repoRoot, "Source_Code");
+            var binDir = Path.Combine(sourceCodeDir, "src", "ChromeProfileDock", "bin", "Release", "net8.0-windows");
+            var sourcePublishDir = Path.Combine(sourceCodeDir, "publish");
+            var rootPublishDir = Path.Combine(repoRoot, "publish");
+            // Nest deeper than the 8-level repo search window so the real workspace root is not matched.
+            var portableDir = Path.Combine(scratchRoot, "d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "portable");
+
+            Directory.CreateDirectory(binDir);
+            Directory.CreateDirectory(sourcePublishDir);
+            Directory.CreateDirectory(rootPublishDir);
+            Directory.CreateDirectory(portableDir);
+            File.WriteAllText(Path.Combine(repoRoot, "start.bat"), "@echo off");
+            File.WriteAllText(Path.Combine(sourceCodeDir, "ChromeProfileDock.sln"), string.Empty);
+
+            var expectedRepoSettings = Path.Combine(repoRoot, "data", "settings.json");
+            Assert.Equal(expectedRepoSettings, JsonDockSettingsStore.ResolveUnifiedSettingsFilePath(binDir));
+            Assert.Equal(expectedRepoSettings, JsonDockSettingsStore.ResolveUnifiedSettingsFilePath(sourcePublishDir));
+            Assert.Equal(expectedRepoSettings, JsonDockSettingsStore.ResolveUnifiedSettingsFilePath(rootPublishDir));
+
+            var expectedPortableSettings = Path.Combine(portableDir, "data", "settings.json");
+            Assert.Equal(expectedPortableSettings, JsonDockSettingsStore.ResolveUnifiedSettingsFilePath(portableDir));
+        }
+        finally
+        {
+            if (Directory.Exists(scratchRoot))
+            {
+                Directory.Delete(scratchRoot, recursive: true);
+            }
+        }
     }
 }

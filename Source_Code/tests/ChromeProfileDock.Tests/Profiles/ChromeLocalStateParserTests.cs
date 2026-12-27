@@ -98,7 +98,7 @@ public class ChromeLocalStateParserTests
     {
         var scratchDir = Path.Combine(
             AppContext.BaseDirectory,
-            "..", "..", "..", "..", "..",
+            "..", "..", "..", "..", "..", "..",
             ".important", "scratch-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(scratchDir);
         var localStateFile = Path.Combine(scratchDir, "Local State");

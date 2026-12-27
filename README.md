@@ -4,9 +4,11 @@ Thanh Dock nổi cho Windows 11 x64 gom các profile Google Chrome trên màn h�
 
 ## Chạy ứng dụng
 
-Máy cần .NET Desktop Runtime 8 x64. Nhấp đúp **`run-dock.bat`** hoặc **`publish\ChromeProfileDock.exe`**. Nếu dùng bản ZIP, giải nén cả thư mục rồi mở `ChromeProfileDock.exe`. Mỗi phiên Windows chỉ chạy một Dock. Khi nâng cấp, thoát bản cũ từ khay hệ thống trước khi mở bản mới.
+Máy cần .NET Desktop Runtime 8 x64 (hoặc .NET 8 SDK x64 cho lần setup đầu tiên). Nhấp đúp **`start.bat`** hoặc **`Source_Code\publish\ChromeProfileDock.exe`**. Nếu dùng bản ZIP trong `Source_Code\releases\`, giải nén cả thư mục rồi mở `ChromeProfileDock.exe`. Mỗi phiên Windows chỉ chạy một Dock (dùng Mutex nội bộ, không mở cổng HTTP/TCP server). Khi nâng cấp, thoát bản cũ từ khay hệ thống trước khi mở bản mới.
 
-Nhấp **⚙** trên Dock hoặc chọn **Cài đặt** từ biểu tượng ở khay hệ thống. Có thể mở thẳng bằng `run-dock.bat --settings`.
+- `start.bat`: Tự động setup (`dotnet restore` + `dotnet publish`) ở lần đầu nếu chưa có file chạy, sau đó khởi chạy ứng dụng và tự đóng cửa sổ CMD.
+- `start.bat --settings`: Mở thẳng cửa sổ Cài đặt (hoặc nhấp **⚙** trên Dock / chọn **Cài đặt** từ khay hệ thống).
+- `start.bat --setup`: Buộc khôi phục gói và đóng gói lại bản Release trước khi chạy.
 
 ## Kéo Dock
 
@@ -31,7 +33,7 @@ Trong **Cài đặt → 2. Hiển thị & Tự ẩn**, thay đổi có hiệu l�
 
 Kích thước tính theo px ở mức hiển thị Windows 100% và thay đổi theo DPI của màn hình. Nếu thiếu chỗ, Dock rút gọn tên, sau đó chỉ hiện biểu tượng và tự thu nhỏ biểu tượng khi cần. Rê chuột để xem tên đầy đủ. Dùng con lăn để cuộn khi danh sách dài. Các nút ghim, tạm dừng và cài đặt sẽ xếp dọc trên Dock hẹp.
 
-Cấu hình lưu ở `data/settings.json` trong dự án hoặc bên cạnh ứng dụng khi dùng bản ZIP. Bản nâng cấp đọc được cấu hình cũ.
+Cấu hình lưu ở `data/settings.json` tại thư mục gốc dự án hoặc bên cạnh ứng dụng khi dùng bản ZIP. Bản nâng cấp đọc được cấu hình cũ.
 
 ## Quản lý cửa sổ và Taskbar
 
@@ -46,10 +48,10 @@ Dùng .NET SDK hỗ trợ .NET 8 trên Windows.
 
 | Câu lệnh | Mô tả |
 | :--- | :--- |
-| `dotnet build ChromeProfileDock.sln -c Release` | Biên dịch toàn bộ solution ở chế độ Release |
-| `dotnet test ChromeProfileDock.sln -c Release --nologo` | Chạy toàn bộ bộ kiểm thử tự động (`xUnit`) |
-| `dotnet run --project src/ChromeProfileDock/ChromeProfileDock.csproj -c Release` | Chạy trực tiếp từ mã nguồn |
-| `dotnet publish src/ChromeProfileDock/ChromeProfileDock.csproj -c Release -o publish` | Đóng gói bản chạy ra thư mục `publish/` |
+| `dotnet build Source_Code/ChromeProfileDock.sln -c Release` | Biên dịch toàn bộ solution ở chế độ Release |
+| `dotnet test Source_Code/ChromeProfileDock.sln -c Release --nologo` | Chạy toàn bộ bộ kiểm thử tự động (`xUnit`) |
+| `dotnet run --project Source_Code/src/ChromeProfileDock/ChromeProfileDock.csproj -c Release` | Chạy trực tiếp từ mã nguồn |
+| `dotnet publish Source_Code/src/ChromeProfileDock/ChromeProfileDock.csproj -c Release -o Source_Code/publish` | Đóng gói bản chạy ra thư mục `Source_Code/publish/` |
 
 ---
 
@@ -66,9 +68,16 @@ Dùng .NET SDK hỗ trợ .NET 8 trên Windows.
 
 ---
 
-## Kiến trúc dự án
+## Cấu trúc dự án
 
-- `src/ChromeProfileDock.Core/`: Lõi nghiệp vụ thuần (đọc `Local State` không khóa file, khớp `HWND` qua `PKEY_AppUserModel_*`, lọc PWA, tính toán tọa độ bám cạnh đa màn hình, điều phối trạng thái ẩn/khôi phục Taskbar, lưu cấu hình JSON cục bộ tại `data/settings.json`).
-- `src/ChromeProfileDock/`: Ứng dụng giao diện `WPF` (`PerMonitorV2` DPI) + tầng `Win32 / COM Interop` (`ITaskbarList`, `SHGetPropertyStoreForWindow`, `SetWinEventHook`) + `SystemTrayService`.
-- `tests/ChromeProfileDock.Tests/`: Bộ kiểm thử đơn vị và tích hợp (`xUnit`).
-- `docs/decisions/ADR-001-win32-taskbar-and-profile-mapping.md`: Hồ sơ quyết định kiến trúc giải thích lý do lựa chọn `ITaskbarList` và `SHGetPropertyStoreForWindow`.
+- `.common/`: Knowledge chung được commit lên Git (`user_request.md`, `history/`).
+- `External/`: Tài liệu, kịch bản kiểm thử và review nội bộ (được bỏ qua trong `.gitignore`).
+- `Source_Code/`:
+  - `Source_Code/ChromeProfileDock.sln`: File solution chính.
+  - `Source_Code/src/ChromeProfileDock.Core/`: Lõi nghiệp vụ thuần (đọc `Local State` không khóa file, khớp `HWND` qua `PKEY_AppUserModel_*`, lọc PWA, tính toán tọa độ bám cạnh đa màn hình, điều phối trạng thái ẩn/khôi phục Taskbar, lưu cấu hình JSON cục bộ tại `data/settings.json`).
+  - `Source_Code/src/ChromeProfileDock/`: Ứng dụng giao diện `WPF` (`PerMonitorV2` DPI) + tầng `Win32 / COM Interop` (`ITaskbarList`, `SHGetPropertyStoreForWindow`, `SetWinEventHook`) + `SystemTrayService`.
+  - `Source_Code/tests/ChromeProfileDock.Tests/`: Bộ kiểm thử đơn vị và tích hợp (`xUnit`).
+  - `Source_Code/docs/decisions/ADR-001-win32-taskbar-and-profile-mapping.md`: Hồ sơ quyết định kiến trúc giải thích lý do lựa chọn `ITaskbarList` và `SHGetPropertyStoreForWindow`.
+  - `Source_Code/releases/`: Các bản đóng gói ZIP đã phát hành.
+- `AGENTS.md` / `CLAUDE.md`: Quy chuẩn làm việc cho AI Agent.
+- `start.bat`: Script setup và khởi chạy ứng dụng.

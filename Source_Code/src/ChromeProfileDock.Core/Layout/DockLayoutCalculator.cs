@@ -10,6 +10,8 @@ public static class DockLayoutCalculator
     // Includes the outer border, padding, item margins and running indicator in DockWindow.
     private const int PanelInset = 8;
     private const int ItemInset = 14;
+    private const int HorizontalIconItemInset = 8;
+    public const int HorizontalIndicatorHeight = 5;
     public const int UtilityRowWidth = 3 * 24 + PanelInset;
     public const double TopLabelWidth = 72;
 
@@ -65,7 +67,7 @@ public static class DockLayoutCalculator
         double offsetRatio,
         bool isExpanded)
     {
-        var itemSlotWidth = settings.ShowProfileLabels ? TopLabelWidth + 8 : iconPx + ItemInset;
+        var itemSlotWidth = settings.ShowProfileLabels ? TopLabelWidth + 8 : iconPx + HorizontalIconItemInset;
         var utilityWidth = UtilityRowWidth + 9 + GripSize;
         var maxWidth = Math.Min(settings.TopWidthLimit, monitorArea.Width * 0.90);
         var expandedWidth = Math.Min(maxWidth, Math.Max(DockSettings.MinTopWidth, (double)itemCount * itemSlotWidth + utilityWidth));
@@ -73,7 +75,7 @@ public static class DockLayoutCalculator
         var width = isExpanded ? expandedWidth :
             Math.Min(expandedWidth, Math.Clamp(expandedWidth * 0.55, 140, Math.Max(160, monitorArea.Width * 0.45)));
         var height = isExpanded
-            ? PanelInset + Math.Max(24, iconPx + 6 + (settings.ShowProfileLabels ? 18 : 0))
+            ? PanelInset + Math.Max(24, iconPx + 6 + HorizontalIndicatorHeight + (settings.ShowProfileLabels ? 18 : 0))
             : CollapsedStripThickness;
         var left = PositionAlongAxis(monitorArea.Left, monitorArea.Width, width, offsetRatio);
         var top = settings.Edge == DockEdge.Bottom ? monitorArea.Bottom - height : monitorArea.Top;

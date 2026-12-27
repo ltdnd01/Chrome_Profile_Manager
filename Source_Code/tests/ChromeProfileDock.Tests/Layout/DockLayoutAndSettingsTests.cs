@@ -289,4 +289,28 @@ public class DockLayoutAndSettingsTests
             }
         }
     }
+
+    [Theory]
+    [InlineData(DockEdge.Top, DockIconSize.Tiny, false, 37)]
+    [InlineData(DockEdge.Top, DockIconSize.Tiny, true, 55)]
+    [InlineData(DockEdge.Top, DockIconSize.Small, false, 43)]
+    [InlineData(DockEdge.Bottom, DockIconSize.Small, true, 61)]
+    [InlineData(DockEdge.Bottom, DockIconSize.Large, true, 87)]
+    public void HorizontalDock_ReservesHeightForBottomRunningIndicator(
+        DockEdge edge,
+        DockIconSize iconSize,
+        bool showLabels,
+        double expectedHeight)
+    {
+        var settings = new DockSettings
+        {
+            Edge = edge,
+            IconSize = iconSize,
+            ShowProfileLabels = showLabels
+        };
+
+        var bounds = DockLayoutCalculator.CalculateBounds(PrimaryMonitor, settings, visibleItemCount: 6, isExpanded: true);
+
+        Assert.Equal(expectedHeight, bounds.Height, precision: 1);
+    }
 }

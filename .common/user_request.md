@@ -14,3 +14,4 @@
 
 - [x] Cấu hình remote `origin` (`https://github.com/ltdnd01/Chrome_Profile_Manager.git`) và commit toàn bộ thay đổi cấu trúc mới.
 - [ ] Chạy `git push -u origin HEAD:refs/heads/main` (bị chặn bởi rule `git push` trong môi trường agent, cần người dùng thực thi trực tiếp).
+- [x] Khi thanh Dock ở trạng thái nằm ngang (`Top` / `Bottom`), chuyển vạch trạng thái đang chạy/đang chọn từ cạnh trái sang nằm ngang ở dưới chân mỗi profile và cập nhật chiều cao layout tương ứng.

@@ -149,7 +149,8 @@ public class DockLayoutAndSettingsTests
                 EdgeOffsetRatio = 0.35,
                 FloatingX = 0.7,
                 FloatingY = 0.23,
-                HiddenProfileIds = ["Profile 99"]
+                HiddenProfileIds = ["Profile 99"],
+                ProfileOrder = ["Profile 2", "Default", "profile 2", "  Profile 5 "]
             };
 
             store.Save(saved);
@@ -170,6 +171,7 @@ public class DockLayoutAndSettingsTests
             Assert.Equal(0.7, loaded.FloatingX);
             Assert.Equal(0.23, loaded.FloatingY);
             Assert.Single(loaded.HiddenProfileIds, "Profile 99");
+            Assert.Equal(["Profile 2", "Default", "Profile 5"], loaded.ProfileOrder);
         }
         finally
         {

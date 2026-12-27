@@ -15,3 +15,5 @@
 - [x] Cấu hình remote `origin` (`https://github.com/ltdnd01/Chrome_Profile_Manager.git`) và commit toàn bộ thay đổi cấu trúc mới.
 - [ ] Chạy `git push -u origin HEAD:refs/heads/main` (bị chặn bởi rule `git push` trong môi trường agent, cần người dùng thực thi trực tiếp).
 - [x] Khi thanh Dock ở trạng thái nằm ngang (`Top` / `Bottom`), chuyển vạch trạng thái đang chạy/đang chọn từ cạnh trái sang nằm ngang ở dưới chân mỗi profile và cập nhật chiều cao layout tương ứng.
+- [x] Cho phép sắp xếp thứ tự các profile (lưu trong `DockSettings.ProfileOrder`, hỗ trợ kéo thả / nút ▲▼ / Sắp xếp A–Z / Mặc định trong `SettingsWindow` và di chuyển nhanh trên menu chuột phải của Dock).
+- [x] Nâng cấp `start.bat` tự phát hiện mã nguồn mới, tự đóng an toàn bản Dock cũ (qua thông điệp `ChromeProfileDock_ExitApp_v1` / `--exit`), tự build + publish lại và khởi chạy bản mới.

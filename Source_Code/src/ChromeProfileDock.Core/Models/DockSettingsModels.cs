@@ -1,3 +1,5 @@
+using ChromeProfileDock.Core.Profiles;
+
 namespace ChromeProfileDock.Core.Models;
 
 public enum DockEdge
@@ -55,6 +57,7 @@ public sealed class DockSettings
     public double FloatingY { get; set; } = 0.5;
     public double EdgeOffsetRatio { get; set; } = 0.5;
     public List<string> HiddenProfileIds { get; set; } = [];
+    public List<string> ProfileOrder { get; set; } = [];
 
     public DockSettings Clone() =>
         new()
@@ -76,7 +79,8 @@ public sealed class DockSettings
             FloatingX = FloatingX,
             FloatingY = FloatingY,
             EdgeOffsetRatio = EdgeOffsetRatio,
-            HiddenProfileIds = HiddenProfileIds is null ? [] : [.. HiddenProfileIds]
+            HiddenProfileIds = HiddenProfileIds is null ? [] : [.. HiddenProfileIds],
+            ProfileOrder = ProfileOrder is null ? [] : [.. ProfileOrder]
         };
 
     public DockSettings Normalize()
@@ -96,6 +100,7 @@ public sealed class DockSettings
         FloatingY = Math.Clamp(FloatingY, 0, 1);
         EdgeOffsetRatio = Math.Clamp(EdgeOffsetRatio, MinEdgeOffsetRatio, MaxEdgeOffsetRatio);
         HiddenProfileIds ??= [];
+        ProfileOrder = ChromeProfileOrderer.NormalizeOrder(ProfileOrder);
         return this;
     }
 }

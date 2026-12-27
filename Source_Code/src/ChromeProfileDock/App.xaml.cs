@@ -31,6 +31,14 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var exitArg = e.Args.Any(a => string.Equals(a, "--exit", StringComparison.OrdinalIgnoreCase));
+        if (exitArg)
+        {
+            RequestRunningInstanceExit();
+            Shutdown(0);
+            return;
+        }
+
         var openSettingsArg = e.Args.Any(a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase));
 
         _singleInstanceMutex = new Mutex(true, @"Local\ChromeProfileDock_SingleInstance_v1", out var createdNew);
@@ -83,6 +91,32 @@ public partial class App : System.Windows.Application
     {
         SafeCleanup();
         base.OnExit(e);
+    }
+
+    private static void RequestRunningInstanceExit()
+    {
+        var msgId = NativeMethods.RegisterWindowMessage(DockWindow.ExitApplicationBroadcastName);
+        if (msgId == 0)
+        {
+            return;
+        }
+
+        var posted = false;
+        for (var attempt = 0; attempt < 40; attempt++)
+        {
+            var dock = NativeMethods.FindWindow(null, DockWindow.WindowTitle);
+            if (dock == 0)
+            {
+                return;
+            }
+
+            if (!posted)
+            {
+                posted = NativeMethods.PostMessage(dock, msgId, 0, 0);
+            }
+
+            Thread.Sleep(50);
+        }
     }
 
     private void RequestGracefulShutdown()

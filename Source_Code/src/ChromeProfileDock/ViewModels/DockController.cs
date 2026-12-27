@@ -44,6 +44,9 @@ public sealed class DockController : INotifyPropertyChanged, IDisposable
 
     public IReadOnlyList<ChromeProfileInfo> AllDiscoveredProfiles => _cachedProfiles;
 
+    public IReadOnlyList<ChromeProfileInfo> GetOrderedDiscoveredProfiles() =>
+        ChromeProfileOrderer.OrderProfiles(_cachedProfiles, _settings.ProfileOrder);
+
     public int RunningWindowTotal { get; private set; }
 
     public int RunningProfileTotal { get; private set; }
@@ -135,7 +138,8 @@ public sealed class DockController : INotifyPropertyChanged, IDisposable
             previous.HideFromTaskbar != _settings.HideFromTaskbar ||
             previous.ExcludePwaApps != _settings.ExcludePwaApps ||
             previous.ShowOnlyRunningProfiles != _settings.ShowOnlyRunningProfiles ||
-            !HiddenSetsEqual(previous.HiddenProfileIds, _settings.HiddenProfileIds);
+            !HiddenSetsEqual(previous.HiddenProfileIds, _settings.HiddenProfileIds) ||
+            !ChromeProfileOrderer.SequenceEqualIgnoreCase(previous.ProfileOrder, _settings.ProfileOrder);
 
         if (requiresWindowRescan)
         {
@@ -165,6 +169,55 @@ public sealed class DockController : INotifyPropertyChanged, IDisposable
             clone.HiddenProfileIds.Add(profileId);
             ApplySettings(clone);
         }
+    }
+
+    public bool CanMoveProfileOnDock(string profileId, int direction)
+    {
+        if (direction == 0 ||
+            string.IsNullOrWhiteSpace(profileId) ||
+            string.Equals(profileId, ChromeProfileInfo.FallbackProfileId, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var visibleIds = Items
+            .Select(i => i.ProfileId)
+            .Where(id => !string.Equals(id, ChromeProfileInfo.FallbackProfileId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var index = visibleIds.FindIndex(id => string.Equals(id, profileId, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var targetIndex = index + Math.Sign(direction);
+        return targetIndex >= 0 && targetIndex < visibleIds.Count;
+    }
+
+    public void MoveProfileOnDock(string profileId, int direction)
+    {
+        if (!CanMoveProfileOnDock(profileId, direction))
+        {
+            return;
+        }
+
+        var visibleIds = Items
+            .Select(i => i.ProfileId)
+            .Where(id => !string.Equals(id, ChromeProfileInfo.FallbackProfileId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var fullOrder = GetOrderedDiscoveredProfiles()
+            .Select(p => p.ProfileId)
+            .ToList();
+
+        var updatedOrder = ChromeProfileOrderer.MoveRelativeToVisibleNeighbor(
+            fullOrder,
+            visibleIds,
+            profileId,
+            direction);
+
+        var clone = _settings.Clone();
+        clone.ProfileOrder = updatedOrder;
+        ApplySettings(clone);
     }
 
     public void ToggleAutoHide()

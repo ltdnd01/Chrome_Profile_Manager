@@ -221,21 +221,17 @@ public sealed class ChromeTaskbarCoordinator(ITaskbarGateway gateway)
         DockSettings settings)
     {
         var hiddenIds = new HashSet<string>(settings.HiddenProfileIds ?? [], StringComparer.OrdinalIgnoreCase);
-        var snapshots = new List<DockProfileSnapshot>();
+        var candidateProfiles = new List<ChromeProfileInfo>(discoveredProfiles.Count + dynamicProfiles.Count);
 
         foreach (var profile in discoveredProfiles)
         {
-            var openWindows = windowsByProfile.TryGetValue(profile.ProfileId, out var list)
-                ? list
-                : [];
-
-            var isRunning = openWindows.Count > 0;
+            var isRunning = windowsByProfile.TryGetValue(profile.ProfileId, out var list) && list.Count > 0;
             if (!isRunning && (settings.ShowOnlyRunningProfiles || hiddenIds.Contains(profile.ProfileId)))
             {
                 continue;
             }
 
-            snapshots.Add(new DockProfileSnapshot(profile, openWindows));
+            candidateProfiles.Add(profile);
         }
 
         foreach (var dynamicProfile in dynamicProfiles.Values
@@ -244,8 +240,19 @@ public sealed class ChromeTaskbarCoordinator(ITaskbarGateway gateway)
         {
             if (windowsByProfile.TryGetValue(dynamicProfile.ProfileId, out var list) && list.Count > 0)
             {
-                snapshots.Add(new DockProfileSnapshot(dynamicProfile, list));
+                candidateProfiles.Add(dynamicProfile);
             }
+        }
+
+        var orderedProfiles = ChromeProfileOrderer.OrderProfiles(candidateProfiles, settings.ProfileOrder);
+        var snapshots = new List<DockProfileSnapshot>(orderedProfiles.Count);
+
+        foreach (var profile in orderedProfiles)
+        {
+            var openWindows = windowsByProfile.TryGetValue(profile.ProfileId, out var list)
+                ? list
+                : [];
+            snapshots.Add(new DockProfileSnapshot(profile, openWindows));
         }
 
         return snapshots;

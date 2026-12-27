@@ -22,6 +22,7 @@ public partial class DockWindow : Window
     public const string WindowTitle = "Chrome Profile Dock";
     public const string RevealDockBroadcastName = "ChromeProfileDock_RevealDock_v1";
     public const string OpenSettingsBroadcastName = "ChromeProfileDock_OpenSettings_v1";
+    public const string ExitApplicationBroadcastName = "ChromeProfileDock_ExitApp_v1";
 
     private readonly DockController _controller;
     private readonly Action _requestApplicationExit;
@@ -31,6 +32,7 @@ public partial class DockWindow : Window
     private uint _taskbarCreatedMessageId;
     private uint _revealDockMessageId;
     private uint _openSettingsMessageId;
+    private uint _exitApplicationMessageId;
     private bool? _appliedHorizontalOrientation;
     private bool _isExpanded = true;
     private bool _allowExplicitClose;
@@ -119,6 +121,7 @@ public partial class DockWindow : Window
         _taskbarCreatedMessageId = NativeMethods.RegisterWindowMessage("TaskbarCreated");
         _revealDockMessageId = NativeMethods.RegisterWindowMessage(RevealDockBroadcastName);
         _openSettingsMessageId = NativeMethods.RegisterWindowMessage(OpenSettingsBroadcastName);
+        _exitApplicationMessageId = NativeMethods.RegisterWindowMessage(ExitApplicationBroadcastName);
 
         _hwndSource = HwndSource.FromHwnd(hwnd);
         _hwndSource?.AddHook(WndProc);
@@ -176,6 +179,11 @@ public partial class DockWindow : Window
         else if (_openSettingsMessageId != 0 && uMsg == _openSettingsMessageId)
         {
             OpenSettingsDialog();
+        }
+        else if (_exitApplicationMessageId != 0 && uMsg == _exitApplicationMessageId)
+        {
+            handled = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, _requestApplicationExit);
         }
         else if (msg is NativeMethods.WM_DISPLAYCHANGE or NativeMethods.WM_SETTINGCHANGE)
         {
@@ -501,6 +509,30 @@ public partial class DockWindow : Window
 
         if (!string.Equals(item.ProfileId, ChromeProfileInfo.FallbackProfileId, StringComparison.OrdinalIgnoreCase))
         {
+            var canMovePrev = _controller.CanMoveProfileOnDock(item.ProfileId, -1);
+            var canMoveNext = _controller.CanMoveProfileOnDock(item.ProfileId, 1);
+            if (canMovePrev || canMoveNext)
+            {
+                var horizontal = _controller.Settings.Edge.IsHorizontal();
+                menu.Items.Add(new Separator());
+
+                var movePrevItem = new MenuItem
+                {
+                    Header = CreateLiteralTextBlock(horizontal ? "Di chuyển sang trái" : "Di chuyển lên trên"),
+                    IsEnabled = canMovePrev
+                };
+                movePrevItem.Click += (_, _) => _controller.MoveProfileOnDock(item.ProfileId, -1);
+                menu.Items.Add(movePrevItem);
+
+                var moveNextItem = new MenuItem
+                {
+                    Header = CreateLiteralTextBlock(horizontal ? "Di chuyển sang phải" : "Di chuyển xuống dưới"),
+                    IsEnabled = canMoveNext
+                };
+                moveNextItem.Click += (_, _) => _controller.MoveProfileOnDock(item.ProfileId, 1);
+                menu.Items.Add(moveNextItem);
+            }
+
             menu.Items.Add(new Separator());
             var hideProfileItem = new MenuItem { Header = CreateLiteralTextBlock("Ẩn profile này khỏi Dock (khi không chạy)") };
             hideProfileItem.Click += (_, _) => _controller.HideSingleProfileWhenInactive(item.ProfileId);

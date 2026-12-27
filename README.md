@@ -6,9 +6,9 @@ Thanh Dock nổi cho Windows 11 x64 gom các profile Google Chrome trên màn h�
 
 Máy cần .NET Desktop Runtime 8 x64 (hoặc .NET 8 SDK x64 cho lần setup đầu tiên). Nhấp đúp **`start.bat`** hoặc **`Source_Code\publish\ChromeProfileDock.exe`**. Nếu dùng bản ZIP trong `Source_Code\releases\`, giải nén cả thư mục rồi mở `ChromeProfileDock.exe`. Mỗi phiên Windows chỉ chạy một Dock (dùng Mutex nội bộ, không mở cổng HTTP/TCP server). Khi nâng cấp, thoát bản cũ từ khay hệ thống trước khi mở bản mới.
 
-- `start.bat`: Tự động setup (`dotnet restore` + `dotnet publish`) ở lần đầu nếu chưa có file chạy, sau đó khởi chạy ứng dụng và tự đóng cửa sổ CMD.
+- `start.bat`: Tự động kiểm tra mã nguồn trong `Source_Code\src\`. Nếu chưa có bản chạy hoặc có code mới, script tự đóng an toàn bản Dock đang chạy (khôi phục Taskbar), tự `dotnet build` + `dotnet publish` ra `Source_Code\publish\`, mở bản mới và tự đóng cửa sổ CMD. Nếu không có thay đổi mới, app mở ngay lập tức.
 - `start.bat --settings`: Mở thẳng cửa sổ Cài đặt (hoặc nhấp **⚙** trên Dock / chọn **Cài đặt** từ khay hệ thống).
-- `start.bat --setup`: Buộc khôi phục gói và đóng gói lại bản Release trước khi chạy.
+- `start.bat --setup` (hoặc `--rebuild`): Buộc đóng bản cũ, biên dịch và đóng gói lại bản Release trước khi chạy.
 
 ## Kéo Dock
 
@@ -39,6 +39,7 @@ Cấu hình lưu ở `data/settings.json` tại thư mục gốc dự án hoặc
 
 - Trong mục **Vị trí Dock**, chọn màn hình và cạnh bám. Bật **Tự thu gọn** để chỉ giữ dải kích hoạt ở mép khi chuột rời Dock.
 - Dock đọc tên và biểu tượng từ dữ liệu Chrome. Các profile đang mở vẫn xuất hiện dù bạn đã bỏ chọn trong danh sách.
+- Trong **Cài đặt → 4. Thứ tự & Profile hiển thị trên Dock**, bạn có thể kéo thả, bấm **▲ / ▼**, chọn **Sắp xếp A–Z** hoặc **Mặc định** để sắp xếp thứ tự hiển thị (hoặc chuột phải vào profile trên Dock để di chuyển nhanh sang trái/phải hoặc lên/xuống). Thứ tự được lưu tự động vào `data/settings.json`.
 - Theo mặc định, Dock giữ nút của ứng dụng web độc lập (PWA). Các shortcut đã ghim vào Taskbar vẫn còn. Bạn có thể bỏ ghim thủ công nếu muốn.
 - Chọn **Khôi phục tất cả lên Taskbar ngay** hoặc **Thoát** ở khay hệ thống để trả lại các nút Chrome. Nên dùng **Thoát** để ứng dụng có dịp khôi phục các nút trước khi dừng.
 
@@ -63,7 +64,7 @@ Dùng .NET SDK hỗ trợ .NET 8 trên Windows.
 | **Chuột trái** (Profile có 1 cửa sổ) | Đưa cửa sổ đó lên trước mặt (hoặc thu nhỏ nếu đang active) |
 | **Chuột trái** (Profile có 2+ cửa sổ) | Xoay vòng lần lượt qua các cửa sổ đang mở của profile đó |
 | **Chuột giữa** (Nhấp con lăn) | Luôn mở thêm một cửa sổ mới cho profile đó (`--new-window`) |
-| **Chuột phải** vào một Profile | Mở danh sách tiêu đề từng cửa sổ để chọn chính xác, thu nhỏ tất cả, hoặc ẩn bớt profile ít dùng khỏi Dock |
+| **Chuột phải** vào một Profile | Mở danh sách tiêu đề từng cửa sổ để chọn chính xác, thu nhỏ tất cả, di chuyển thứ tự trái/phải (hoặc lên/xuống), hoặc ẩn bớt profile ít dùng khỏi Dock |
 | **Biểu tượng ở System Tray** (Góc phải dưới) | Nhấp trái/đúp để hiện Dock; chuột phải để đổi nhanh cạnh bám, mở Cài đặt, khôi phục Taskbar hoặc Thoát |
 
 ---

@@ -253,4 +253,29 @@ public class ChromeTaskbarCoordinatorTests
         Assert.Empty(coordinator.HiddenWindowHandles);
         Assert.Empty(gateway.HiddenOnOsTaskbar);
     }
+
+    [Fact]
+    public void Synchronize_OrdersSnapshotsAccordingToProfileOrderSetting()
+    {
+        var gateway = new FakeTaskbarGateway();
+        var coordinator = new ChromeTaskbarCoordinator(gateway);
+        var profiles = new[]
+        {
+            CreateProfile("Default", "Main"),
+            CreateProfile("Profile 1", "Work"),
+            CreateProfile("Profile 2", "Design"),
+            CreateProfile("Profile 3", "Personal")
+        };
+
+        var settings = new DockSettings
+        {
+            ProfileOrder = ["Profile 3", "Profile 1"]
+        };
+
+        var snapshots = coordinator.Synchronize(profiles, [], settings);
+
+        Assert.Equal(
+            ["Profile 3", "Profile 1", "Default", "Profile 2"],
+            snapshots.Select(s => s.Profile.ProfileId).ToArray());
+    }
 }

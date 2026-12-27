@@ -1,9 +1,19 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using ChromeProfileDock.Core.Models;
 using ChromeProfileDock.Services;
 using ChromeProfileDock.ViewModels;
+using DragDropEffects = System.Windows.DragDropEffects;
+using DragEventArgs = System.Windows.DragEventArgs;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using Point = System.Windows.Point;
+using Brushes = System.Windows.Media.Brushes;
+using Brush = System.Windows.Media.Brush;
+using ButtonBase = System.Windows.Controls.Primitives.ButtonBase;
 
 namespace ChromeProfileDock.Views;
 
@@ -16,13 +26,22 @@ public partial class SettingsWindow : Window
         public required string TitleText { get; init; }
         public required string SubtitleText { get; init; }
         public bool IsVisibleOnDock { get; set; }
+        public bool CanMoveUp { get; set; }
+        public bool CanMoveDown { get; set; }
+        public double MoveUpOpacity => CanMoveUp ? 1.0 : 0.3;
+        public double MoveDownOpacity => CanMoveDown ? 1.0 : 0.3;
     }
+
+    private const string ProfileDragFormat = "ChromeProfileDock.ProfileId";
 
     private readonly DockController _controller;
     private readonly Action _requestApplicationExit;
     private readonly List<ProfileVisibilityOption> _profileOptions = [];
     private bool _isSyncingControls = true;
     private bool _isPushingFromForm;
+    private bool _hasCustomProfileOrder;
+    private Point? _dragStartPoint;
+    private string? _draggedProfileId;
 
     public SettingsWindow(DockController controller, Action requestApplicationExit)
     {
@@ -88,10 +107,11 @@ public partial class SettingsWindow : Window
         TransparencySlider.Value = s.BackgroundTransparency;
         DisplayColor(s.BackgroundColor);
 
+        _hasCustomProfileOrder = s.ProfileOrder.Count > 0;
         var hiddenSet = new HashSet<string>(s.HiddenProfileIds ?? [], StringComparer.OrdinalIgnoreCase);
         _profileOptions.Clear();
 
-        foreach (var p in _controller.AllDiscoveredProfiles)
+        foreach (var p in _controller.GetOrderedDiscoveredProfiles())
         {
             var subtitle = string.IsNullOrWhiteSpace(p.AccountName)
                 ? $"Thư mục: {p.ProfileId}"
@@ -107,8 +127,7 @@ public partial class SettingsWindow : Window
             });
         }
 
-        ProfileTogglesItemsControl.ItemsSource = null;
-        ProfileTogglesItemsControl.ItemsSource = _profileOptions;
+        RefreshProfileOptionsList();
     }
 
     private void PushCurrentFormToController()
@@ -155,7 +174,10 @@ public partial class SettingsWindow : Window
             ShowOnlyRunningProfiles = OnlyRunningCheckBox.IsChecked == true,
             HideFromTaskbar = HideTaskbarCheckBox.IsChecked == true,
             ExcludePwaApps = ExcludePwaCheckBox.IsChecked == true,
-            HiddenProfileIds = hiddenIds
+            HiddenProfileIds = hiddenIds,
+            ProfileOrder = _hasCustomProfileOrder
+                ? _profileOptions.Select(o => o.ProfileId).ToList()
+                : []
         };
 
         _isPushingFromForm = true;
@@ -238,10 +260,209 @@ public partial class SettingsWindow : Window
             option.IsVisibleOnDock = true;
         }
 
-        ProfileTogglesItemsControl.ItemsSource = null;
-        ProfileTogglesItemsControl.ItemsSource = _profileOptions;
+        RefreshProfileOptionsList();
         _isSyncingControls = false;
         PushCurrentFormToController();
+    }
+
+    private void OnMoveProfileUpClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ProfileVisibilityOption option })
+        {
+            var index = _profileOptions.IndexOf(option);
+            MoveProfileOptionToIndex(option, index - 1);
+        }
+    }
+
+    private void OnMoveProfileDownClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ProfileVisibilityOption option })
+        {
+            var index = _profileOptions.IndexOf(option);
+            MoveProfileOptionToIndex(option, index + 1);
+        }
+    }
+
+    private void OnSortProfilesAlphabeticallyClick(object sender, RoutedEventArgs e)
+    {
+        if (_profileOptions.Count <= 1)
+        {
+            return;
+        }
+
+        var sorted = _profileOptions
+            .OrderBy(o => o.TitleText, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(o => o.ProfileId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        _profileOptions.Clear();
+        _profileOptions.AddRange(sorted);
+        _hasCustomProfileOrder = true;
+        RefreshProfileOptionsList();
+        PushCurrentFormToController();
+    }
+
+    private void OnResetProfileOrderClick(object sender, RoutedEventArgs e)
+    {
+        var visibilityById = _profileOptions.ToDictionary(
+            o => o.ProfileId,
+            o => o.IsVisibleOnDock,
+            StringComparer.OrdinalIgnoreCase);
+
+        _profileOptions.Clear();
+        foreach (var p in _controller.AllDiscoveredProfiles)
+        {
+            var subtitle = string.IsNullOrWhiteSpace(p.AccountName)
+                ? $"Thư mục: {p.ProfileId}"
+                : $"{p.AccountName} • {p.ProfileId}";
+
+            _profileOptions.Add(new ProfileVisibilityOption
+            {
+                ProfileId = p.ProfileId,
+                Icon = _controller.GetIconForProfile(p),
+                TitleText = p.DisplayName,
+                SubtitleText = subtitle,
+                IsVisibleOnDock = visibilityById.GetValueOrDefault(p.ProfileId, true)
+            });
+        }
+
+        _hasCustomProfileOrder = false;
+        RefreshProfileOptionsList();
+        PushCurrentFormToController();
+    }
+
+    private void OnProfileRowMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (IsInsideButtonBase(e.OriginalSource as DependencyObject) ||
+            sender is not FrameworkElement { DataContext: ProfileVisibilityOption option })
+        {
+            _dragStartPoint = null;
+            _draggedProfileId = null;
+            return;
+        }
+
+        _dragStartPoint = e.GetPosition(this);
+        _draggedProfileId = option.ProfileId;
+    }
+
+    private void OnProfileRowMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed ||
+            _dragStartPoint is not Point start ||
+            string.IsNullOrWhiteSpace(_draggedProfileId) ||
+            sender is not DependencyObject dragSource)
+        {
+            return;
+        }
+
+        var current = e.GetPosition(this);
+        if (Math.Abs(current.X - start.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        var profileId = _draggedProfileId;
+        _dragStartPoint = null;
+        _draggedProfileId = null;
+
+        DragDrop.DoDragDrop(dragSource, new System.Windows.DataObject(ProfileDragFormat, profileId), DragDropEffects.Move);
+    }
+
+    private void OnProfileRowDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(ProfileDragFormat))
+        {
+            e.Effects = DragDropEffects.Move;
+            if (sender is Border border)
+            {
+                border.BorderBrush = (Brush)FindResource("BorderFocusBrush");
+            }
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+
+        e.Handled = true;
+    }
+
+    private void OnProfileRowDragLeave(object sender, DragEventArgs e)
+    {
+        if (sender is Border border)
+        {
+            border.BorderBrush = Brushes.Transparent;
+        }
+    }
+
+    private void OnProfileRowDrop(object sender, DragEventArgs e)
+    {
+        if (sender is Border border)
+        {
+            border.BorderBrush = Brushes.Transparent;
+        }
+
+        if (!e.Data.GetDataPresent(ProfileDragFormat) ||
+            e.Data.GetData(ProfileDragFormat) is not string sourceProfileId ||
+            sender is not FrameworkElement { DataContext: ProfileVisibilityOption targetOption })
+        {
+            return;
+        }
+
+        var sourceOption = _profileOptions.FirstOrDefault(
+            o => string.Equals(o.ProfileId, sourceProfileId, StringComparison.OrdinalIgnoreCase));
+        var targetIndex = _profileOptions.IndexOf(targetOption);
+
+        if (sourceOption is not null && targetIndex >= 0)
+        {
+            MoveProfileOptionToIndex(sourceOption, targetIndex);
+        }
+
+        e.Handled = true;
+    }
+
+    private void MoveProfileOptionToIndex(ProfileVisibilityOption option, int targetIndex)
+    {
+        var currentIndex = _profileOptions.IndexOf(option);
+        if (currentIndex < 0 || targetIndex < 0 || targetIndex >= _profileOptions.Count || currentIndex == targetIndex)
+        {
+            return;
+        }
+
+        _profileOptions.RemoveAt(currentIndex);
+        _profileOptions.Insert(targetIndex, option);
+        _hasCustomProfileOrder = true;
+        RefreshProfileOptionsList();
+        PushCurrentFormToController();
+    }
+
+    private void RefreshProfileOptionsList()
+    {
+        for (var i = 0; i < _profileOptions.Count; i++)
+        {
+            _profileOptions[i].CanMoveUp = i > 0;
+            _profileOptions[i].CanMoveDown = i < _profileOptions.Count - 1;
+        }
+
+        ProfileTogglesItemsControl.ItemsSource = null;
+        ProfileTogglesItemsControl.ItemsSource = _profileOptions;
+    }
+
+    private static bool IsInsideButtonBase(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is ButtonBase)
+            {
+                return true;
+            }
+
+            source = source is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+
+        return false;
     }
 
     private void OnRestoreNowClick(object sender, RoutedEventArgs e) =>
